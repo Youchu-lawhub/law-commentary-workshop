@@ -42,9 +42,9 @@ delivery/
 
 如果无法可靠生成原生脚注或渲染检查，应交付结构清晰的 Markdown、证据包和明确的版式待办，不得把未经核验的 DOCX 称为最终投稿版。
 
-本 Skill 提供稳定、可失败的导出链路：`scripts/export_docx.py` 调用 Pandoc 和 reference DOCX，生成后按 `--format-profile` 写入样式与页面配置，再由 `scripts/render_check.py` 检查 OOXML 结构、样式契约、原生脚注关系与匿名元数据。内置模板是 `assets/templates/journal-cn.docx`；目标期刊有模板时以期刊模板替换它。
+本 Skill 提供稳定、可失败的导出链路：`scripts/export_docx.py` 优先调用 Pandoc 和 reference DOCX；Pandoc 缺失时自动使用 `python-docx` 回退，写入原生脚注引用、`word/footnotes.xml`、关系与内容类型。生成后按 `--format-profile` 写入样式与页面配置，再由 `scripts/render_check.py` 检查 OOXML 结构、样式契约、原生脚注关系与匿名元数据。内置模板是 `assets/templates/journal-cn.docx`；目标期刊有模板时以期刊模板替换它。
 
-内置模板的样式表只承担两件事：给 Pandoc 提供可挂接的样式名（Title、Heading1–3、Body Text、FootnoteText 等），以及提供 Normal 与页面设置基线。**各级标题与正文的最终字号、行距、边距一律由 `format-profile.json` 在导出时写入**（`scripts/apply_format_profile.py`）。因此直接打开模板文件看到的样式值不构成规范依据，版式契约的唯一来源是 `SKILL.md` 第五节与项目所用的 profile；两者不一致时以 profile 为准，并按 §四 逐页目检确认成品。
+内置模板的样式表只承担两件事：给 Pandoc 与 `python-docx` 回退提供可挂接的样式名（Title、Heading1–3、Body Text、FootnoteText 等），以及提供 Normal 与页面设置基线。**各级标题与正文的最终字号、行距、边距一律由 `format-profile.json` 在导出时写入**（`scripts/apply_format_profile.py`）。因此直接打开模板文件看到的样式值不构成规范依据，版式契约的唯一来源是 `SKILL.md` 第五节与项目所用的 profile；两者不一致时以 profile 为准，并按 §四 逐页目检确认成品。
 
 ```bash
 # 1) 选择或生成配置
@@ -61,7 +61,7 @@ python3 scripts/export_docx.py 07-paper.md submission/anonymous-manuscript.docx 
   --render-dir submission/rendered
 ```
 
-脚本找不到 Pandoc 时返回 `EXPORT_UNAVAILABLE`；找不到渲染器时返回 `RENDER_UNAVAILABLE`。两者都是需要配置或降级的诚实状态，不启动脆弱的手工 OOXML 兜底。`STRUCTURE_OK` 或 `RENDER_CREATED` 不等于人工版式签署。
+Pandoc 与 `python-docx` 都不可用时返回 `EXPORT_UNAVAILABLE`；找不到渲染器时返回 `RENDER_UNAVAILABLE`。`python-docx` 回退不是手工拼接正文小字，而是生成原生脚注 OOXML，并仍须通过 `validate_docx`。`STRUCTURE_OK` 或 `RENDER_CREATED` 不等于人工版式签署。
 
 ## 四、逐页视觉检查
 

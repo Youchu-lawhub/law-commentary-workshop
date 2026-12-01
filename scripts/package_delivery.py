@@ -216,11 +216,15 @@ def package(project: Path, slug: str, out_dir: Path, include_support: bool, forc
         }
         if draft:
             (staging/'DRAFT-NOT-FOR-SUBMISSION.txt').write_text('未完成学术和技术放行，不得作为已核验投稿终稿。\n',encoding='utf-8')
-        (staging/f'{slug}-delivery-manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+        backup = out_dir.parent / ('.delivery-backup-'+uuid.uuid4().hex) if out_dir.exists() else None
+        manifest['backup'] = backup.name if backup is not None else None
+        manifest['manifest'] = str(out_dir/f'{slug}-delivery-manifest.json')
+        on_disk_manifest = redact_local_paths(manifest)
+        (staging/f'{slug}-delivery-manifest.json').write_text(
+            json.dumps(on_disk_manifest,ensure_ascii=False,indent=2)+'\n',encoding='utf-8'
+        )
         # Rename is atomic when staging and target share a filesystem.
-        backup=None
-        if out_dir.exists():
-            backup=out_dir.parent / ('.delivery-backup-'+uuid.uuid4().hex)
+        if backup is not None:
             out_dir.rename(backup)
         try:
             staging.rename(out_dir)
@@ -228,9 +232,6 @@ def package(project: Path, slug: str, out_dir: Path, include_support: bool, forc
             if backup is not None and backup.exists() and not out_dir.exists():
                 backup.rename(out_dir)
             raise
-        if backup is not None:
-            manifest['backup'] = str(backup)
-        manifest['manifest']=str(out_dir/f'{slug}-delivery-manifest.json')
         return manifest
     finally:
         if staging.exists():

@@ -429,7 +429,14 @@ Ansvar 按法域拆分为多个独立 MCP 包，同时提供本地 npx 与远程
 - 注意：`mcp-pandoc` 是社区封装，最终能力仍取决于本机是否安装 Pandoc 可执行文件；`scripts/probe_channels.py` 自动探测本机 `pandoc`。
 - `last_verified`: `2026-10-03`
 
-### 15.2 LibreOffice headless
+### 15.2 python-docx fallback
+
+- Python 库：`python-docx`；`scripts/export_docx.py --engine python-docx` 使用内置模板生成 DOCX，并写入原生脚注引用、`word/footnotes.xml`、关系与内容类型。
+- `install_path`: `user_installed_after_probe`；`tier`: B（`export.docx` 回退）。
+- 注意：模块存在不等于样张通过；须运行 `export_docx.py` 与 `render_check.py`，并逐页目检。`--purify` 与证据标记灰斜体处理与 Pandoc 路径一致。
+- `last_verified`: `2026-11-29`
+
+### 15.3 LibreOffice headless
 
 - `soffice --headless --convert-to pdf`；`scripts/probe_channels.py` 自动探测 `soffice` / `libreoffice`。
 - `install_path`: `open_source_self_hosted`；`tier`: A（`export.pdf_render`）。

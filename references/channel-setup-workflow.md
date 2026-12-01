@@ -8,7 +8,7 @@
 
 ### 层级 A：探测用户已装已配
 
-枚举当前会话可用的 MCP 服务器与已安装 skill（以客户端给出的能力清单、系统技能列表与连接器状态为准，不依赖某个特定工具 id），按 capability 归类。中国法默认候选为元典；探测到其他已装 MCP 或用户自选后端时，照常登记，不按品牌排除。对拟用通道跑一次最小真实用例（见"三、最小真实用例规范"）。工具可见但用例未过 → 状态只能是 `partial` 或 `unknown`；用例通过才是 `available`。本地 CLI 通道（`pandoc`、`soffice`、`--corpus-root`）由 `scripts/probe_channels.py` 自动探测；MCP/Skill 由 Agent 完成真实调用后将观察结果作为 `--inventory` JSON 交给脚本归一化。
+枚举当前会话可用的 MCP 服务器与已安装 skill（以客户端给出的能力清单、系统技能列表与连接器状态为准，不依赖某个特定工具 id），按 capability 归类。中国法默认候选为元典；探测到其他已装 MCP 或用户自选后端时，照常登记，不按品牌排除。对拟用通道跑一次最小真实用例（见"三、最小真实用例规范"）。工具可见但用例未过 → 状态只能是 `partial` 或 `unknown`；用例通过才是 `available`。本地 CLI 通道（`pandoc`、`python-docx`、`soffice`、`--corpus-root`）由 `scripts/probe_channels.py` 自动探测；MCP/Skill 由 Agent 完成真实调用后将观察结果作为 `--inventory` JSON 交给脚本归一化。
 
 ### 层级 B：用户提供商业或订阅通道凭证
 
@@ -33,7 +33,7 @@ A 层未覆盖 `norm.*` / `case.*` / `scholarship.fulltext` / `foreign.*` 关键
 
 对 B 层未覆盖且存在成熟开源方案的 capability，向用户逐项列出候选：名称、覆盖范围、许可、最近维护日、依赖、隐私边界（是否需要本地浏览器自动化组件、查询词是否离开本机、是否命中第三方 hosted 端点）。用户显式同意后，对每个候选依次执行下列步骤：
 
-1. **前置环境检查**。确认 Node/Python/UV 等依赖是否满足（含候选上游声明的浏览器自动化组件）；缺失时先告知用户并请授权安装。`scripts/probe_channels.py` 只自动检测 `pandoc` 与 `soffice`，其他依赖需 Agent 显式跑命令行确认。
+1. **前置环境检查**。确认 Node/Python/UV 等依赖是否满足（含候选上游声明的浏览器自动化组件）；缺失时先告知用户并请授权安装。`scripts/probe_channels.py` 只自动检测 `pandoc`、`python-docx` 与 `soffice`，其他依赖需 Agent 显式跑命令行确认。
 2. **重新拉取上游配置**。访问候选仓库当前默认分支 README 或 release，读取安装命令、示例配置与鉴权说明；把仓库 URL、当前 commit OID 或 release tag 与访问日期记入 `channel-probe.json.source_ref`。**禁止未经核对直接沿用用户项目 `mcp-configs/` 中的配置**——即使文件存在，也必须先与上游核对。
 3. **本地跑通**。按上游说明在用户授权环境下安装或启动，然后执行"三、最小真实用例规范"。任一断言失败即进入"四、失败穷尽与再校验"。
 4. **落配置文件**。跑通后写入用户项目 `<项目目录>/mcp-configs/<slug>.json`；目录由本次任务按需创建，不写入 Skill 安装目录。字段至少包含 `source_repo`、`source_ref`（commit OID 或 tag）、`tested_at`、`tested_by_agent`、`minimal_probe_summary`、`config_template`（不含凭证，仅用环境变量占位符）。同一份内容以可读形式回显给用户，让他复制到自己的 MCP 客户端配置（例如任一支持该传输协议的 MCP 客户端，或本会话）。**不静默修改全局 MCP 注册表**。
@@ -76,7 +76,7 @@ A 层未覆盖 `norm.*` / `case.*` / `scholarship.fulltext` / `foreign.*` 关键
 | `local.obsidian` | Obsidian vault | — | 用户指定库，只读索引 `.md` | 用户手工提供笔记 |
 | `local.notebook` | 知识库类 MCP | — | 连接 MCP，添加项目 Source | 用户导出 Markdown |
 | `local.terms` | 项目 `terms/` | — | 导入 CSV/JSON 术语表 | 人工维护 |
-| `export.docx` | `pandoc` 存在 | — | 建议用户 `brew install pandoc` / 使用官方 docx skill | 仅交付 Markdown + 版式说明 |
+| `export.docx` | `pandoc` 或 `python-docx` 存在 | — | 建议用户 `brew install pandoc` / `python3 -m pip install python-docx` / 使用官方 docx skill | 仅交付 Markdown + 版式说明 |
 | `export.pdf_render` | `soffice` 存在 | — | 建议用户装 LibreOffice | 默认 Word 交付可在 Word/Pages 中逐页目检；无法目检则不签署 `layout_rendered`，最高 `REVIEW_REQUIRED`；含 PDF 交付时须恢复该能力 |
 
 ## 降级决策表（任务态）
@@ -117,7 +117,7 @@ A 层未覆盖 `norm.*` / `case.*` / `scholarship.fulltext` / `foreign.*` 关键
 | `journal.submission_rules` | 打开投稿须知与 AI 政策页 | 格式、匿名、披露要求可读 |
 | `foreign.scholarship` | 检索一篇已知外文论文 | 题录含作者、出处、年份、DOI |
 | `translation.assist` | 对一段含术语的外文条文试译 | 术语命中、引证完整、可回原文核对 |
-| `export.docx` | `pandoc --version` 与样张转换 | DOCX 生成 + 目检原生脚注/样式（脚本通过不等于版式通过） |
+| `export.docx` | `pandoc --version` 或 `python-docx` 样张转换 | DOCX 生成 + 目检原生脚注/样式（脚本通过不等于版式通过） |
 | `export.pdf_render` | LibreOffice headless 转换样张 | PDF 生成 + 逐页可读 |
 
 ## 四、失败穷尽与再校验

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Export a Markdown manuscript to DOCX through a stable Pandoc contract."""
+"""Export a Markdown manuscript to DOCX through Pandoc or the native-footnote fallback."""
 
 from __future__ import annotations
 
@@ -9,9 +9,11 @@ import re
 import shutil
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
 
 from apply_format_profile import apply_profile
+from docx_fallback import export_with_python_docx
 from format_profile import validate_profile
 from render_check import render_pdf, resolve_soffice, validate_docx
 
@@ -33,6 +35,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="JSON format profile (fonts, sizes, spacing, margins); applied after conversion",
     )
     parser.add_argument("--pandoc", help="Explicit Pandoc executable")
+    parser.add_argument(
+        "--engine",
+        choices=("auto", "pandoc", "python-docx"),
+        default="auto",
+        help="DOCX engine; auto prefers Pandoc and falls back to python-docx",
+    )
     parser.add_argument("--purify", action="store_true",
                         help="移除脚注中的证据状态标记（投稿稿）；默认转为灰色斜体（工作稿）")
     parser.add_argument("--anonymous", action="store_true", help="Check blank author metadata")
@@ -45,7 +53,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 EVIDENCE_TAG_PATTERN = re.compile(
-    r"\[(?:原文核实|要点核实|题录核实|摘要参考|需用户核实|原文核实[^\]]{0,40}|摘要参考[^\]]{0,40}|要点核实[^\]]{0,40}|题录核实[^\]]{0,40}|需用户核实[^\]]{0,40})\]"
+    r"\[(?:原文核实|要点核实|题录核实|摘要参考|二手引用|需用户核实)[^\]]{0,40}\]"
 )
 GRAY_ITALIC_RPR = '<w:rPr><w:i/><w:iCs/><w:color w:val="7F7F7F"/></w:rPr>'
 
@@ -134,34 +142,47 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     pandoc = args.pandoc or shutil.which("pandoc")
-    if not pandoc:
-        print("EXPORT_UNAVAILABLE: 未找到 Pandoc；不要用脆弱的手工 DOCX 伪装最终稿", file=sys.stderr)
-        return 3
+    use_pandoc = args.engine == "pandoc" or (args.engine == "auto" and bool(pandoc))
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    cmd = [
-        str(pandoc),
-        str(input_path),
-        "--from=markdown+footnotes+smart",
-        "--to=docx",
-        f"--reference-doc={template}",
-        "--standalone",
-        f"--output={output_path}",
-    ]
-    if args.metadata_file:
-        metadata = args.metadata_file.expanduser().resolve()
-        if not metadata.is_file():
-            print(f"error: metadata file not found: {metadata}", file=sys.stderr)
+    if use_pandoc:
+        if not pandoc:
+            print("EXPORT_UNAVAILABLE: 未找到 Pandoc，且未选择 python-docx 回退", file=sys.stderr)
+            return 3
+        cmd = [
+            str(pandoc),
+            str(input_path),
+            "--from=markdown+footnotes+smart",
+            "--to=docx",
+            f"--reference-doc={template}",
+            "--standalone",
+            f"--output={output_path}",
+        ]
+        if args.metadata_file:
+            metadata = args.metadata_file.expanduser().resolve()
+            if not metadata.is_file():
+                print(f"error: metadata file not found: {metadata}", file=sys.stderr)
+                return 2
+            cmd.append(f"--metadata-file={metadata}")
+        try:
+            proc = subprocess.run(cmd, check=False, capture_output=True, text=True)
+        except OSError as exc:
+            print(f"EXPORT_FAILED: {exc}", file=sys.stderr)
             return 2
-        cmd.append(f"--metadata-file={metadata}")
-    try:
-        proc = subprocess.run(cmd, check=False, capture_output=True, text=True)
-    except OSError as exc:
-        print(f"EXPORT_FAILED: {exc}", file=sys.stderr)
-        return 2
-    if proc.returncode != 0 or not output_path.is_file():
-        detail = "\n".join(part for part in (proc.stdout.strip(), proc.stderr.strip()) if part)
-        print(f"EXPORT_FAILED: {detail or proc.returncode}", file=sys.stderr)
-        return 2
+        if proc.returncode != 0 or not output_path.is_file():
+            detail = "\n".join(part for part in (proc.stdout.strip(), proc.stderr.strip()) if part)
+            print(f"EXPORT_FAILED: {detail or proc.returncode}", file=sys.stderr)
+            return 2
+        print("DOCX_ENGINE: pandoc")
+    else:
+        try:
+            footnote_count = export_with_python_docx(input_path, output_path, template)
+        except RuntimeError as exc:
+            print(f"EXPORT_UNAVAILABLE: {exc}", file=sys.stderr)
+            return 3
+        except (OSError, ValueError, zipfile.BadZipFile) as exc:
+            print(f"EXPORT_FAILED: {exc}", file=sys.stderr)
+            return 2
+        print(f"DOCX_ENGINE: python-docx; FOOTNOTES: {footnote_count}")
 
     if profile:
         try:

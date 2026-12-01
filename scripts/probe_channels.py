@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import importlib.util
 import json
 import os
 import re
@@ -69,7 +70,7 @@ GUIDANCE = {
     "local.obsidian": "让用户选择 vault；只索引 Markdown，跳过 .obsidian/。",
     "local.notebook": "在会话中连接知识库类 MCP，添加项目 Source。",
     "local.terms": "导入项目或个人术语表（CSV/JSON），登记来源与置信度。",
-    "export.docx": "安装 Pandoc 或使用支持的 DOCX 导出路径。",
+    "export.docx": "安装 Pandoc 或 python-docx；用 export_docx.py 样张验证原生脚注与样式。",
     "export.pdf_render": "仅 PDF 交付或需要转图目检时必需；缺失时可在 Word/Pages 中逐页目检。",
     "format.profile": "选择默认/通用预设或自定义字体字号，生成并校验 format-profile.json。",
     "format.journal_spec": "上传目标期刊投稿须知或样文；无法读取文本时请用户粘贴关键条目。",
@@ -249,11 +250,21 @@ def detect_local(
             "auth_required": False,
             "impact": "",
         })
-    elif "export.docx" not in observed_capabilities and capabilities["export.docx"]["status"] == "unknown":
-        capabilities["export.docx"].update(
-            {"status": "missing", "source": "auto_detected", "probe_ok": False,
-             "impact": "不得交付声称已完成最终版式的 DOCX"}
-        )
+    elif "export.docx" not in observed_capabilities:
+        python_docx = importlib.util.find_spec("docx") is not None
+        if python_docx:
+            capabilities["export.docx"].update(
+                {"status": "partial", "source": "auto_detected", "tool": "python-docx",
+                 "probe_case": "python-docx module present; sample conversion not yet run",
+                 "probe_assert": "回退引擎存在；须用 export_docx.py 样张验证原生脚注与样式",
+                 "probe_ok": False,
+                 "impact": "可生成 DOCX 工作稿；验证前不得声称最终版式已通过"}
+            )
+        else:
+            capabilities["export.docx"].update(
+                {"status": "missing", "source": "auto_detected", "probe_ok": False,
+                 "impact": "不得交付声称已完成最终版式的 DOCX"}
+            )
 
     renderer = shutil.which("soffice") or shutil.which("libreoffice")
     if renderer and "export.pdf_render" not in observed_capabilities:
@@ -267,7 +278,7 @@ def detect_local(
             "auth_required": False,
             "impact": "",
         })
-    elif "export.pdf_render" not in observed_capabilities and capabilities["export.pdf_render"]["status"] == "unknown":
+    elif "export.pdf_render" not in observed_capabilities:
         capabilities["export.pdf_render"].update(
             {"status": "missing", "source": "auto_detected", "probe_ok": False,
              "impact": "layout_rendered 不得签署，最高 REVIEW_REQUIRED"}

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-法学评注工坊 1.3.2 — 成稿快速体检
+法学评注工坊 1.3.3 — 成稿快速体检
 用法：python3 validate-skill.py <稿件.md>
 
 定位：快速体检，不是放行依据。正式放行以 scripts/audit_commentary.py 与人工签署为准。
@@ -41,7 +41,7 @@ def validate(paper_path):
     text = Path(paper_path).read_text(encoding='utf-8')
 
     print('=' * 68)
-    print('法学评注工坊 1.3.2 — 成稿快速体检')
+    print('法学评注工坊 1.3.3 — 成稿快速体检')
     print('=' * 68)
     print(f'文件：{paper_path}')
 

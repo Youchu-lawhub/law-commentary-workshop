@@ -2,7 +2,7 @@
 name: law-commentary-workshop
 description: 中国法学条文评注的全流程工作流与质量门禁。核心能力：注/评双层教义作业、四种评注目录骨架、检索与证据账本、案例类型化、境外法与学术通道核验、学术翻译、可配置版式与 Word 投稿交付。用户提供目标条文与材料后，本技能完成从选题诊断到投稿前编校的全流程陪伴；实体法深度研究需搭配用户的法律检索 MCP 或外部意见。触发词：法条评注、条文评注、民法典评注、规范评注、注释书、法学阶梯、争点型评注、规范群评注、案型矩阵、证明责任、除外规则、引注核验、案例搜集情况说明、境外法核验、比较法备忘录、法学论文编校。不用于：评注以外的体裁（立法建议、策论、实证调研、教材章节）、劳动争议鉴定式案例分析、涉外商事仲裁文书起草、一般合同审查。
 license: Apache-2.0
-version: 1.3.2
+version: 1.3.3
 metadata:
   language: zh-CN
 ---
@@ -399,7 +399,8 @@ python3 scripts/package_delivery.py --project <项目目录> --slug art1165 --in
 - `scripts/audit_commentary.py` — 成稿结构与引注审计（用法：`audit_commentary.py <项目目录>`）
 - `scripts/gate.py` — 闸门状态计算与用户批准记录（`--request` / `--approve` / `--rework`）
 - `scripts/render_check.py` — 版面渲染检查
-- `scripts/export_docx.py` — DOCX 导出（可加载格式配置，`--purify` 出投稿稿）
+- `scripts/export_docx.py` — DOCX 导出（Pandoc 优先，python-docx 原生脚注回退；可加载格式配置，`--purify` 出投稿稿）
+- `scripts/docx_fallback.py` — python-docx 原生脚注 DOCX 回退引擎（由 export_docx.py 调用，不单独运行）
 - `scripts/format_profile.py` — 格式配置的 list/init/validate/show
 - `scripts/apply_format_profile.py` — 把格式配置写入 DOCX 样式与页面设置
 - `scripts/verify_evidence.py` — 一手材料快照的哈希复验

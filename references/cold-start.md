@@ -66,7 +66,7 @@
 ### 1. 扫描三层
 
 1. **会话层**：枚举当前可调用的 MCP、连接器、skill 与浏览器工具，按槽位映射（按能力，不按品牌猜）。
-2. **本机层**：`scripts/probe_channels.py` 自动探测 Pandoc、LibreOffice、Zotero 数据库、Obsidian 库、授权语料目录。
+2. **本机层**：`scripts/probe_channels.py` 自动探测 Pandoc、python-docx、LibreOffice、Zotero 数据库、Obsidian 库、授权语料目录。
 3. **项目层**：若为恢复项目，读取既有 `channel-probe.json` 与 `research-profile.yaml`，核对 `tested_at` 是否超过重校验阈值。
 
 ### 2. 扫描产物
@@ -178,7 +178,7 @@ python3 scripts/channel_registry.py import --project <项目目录>
 | `foreign.case` | 判例 MCP | 同上；记录法院层级与意见类型 | 各法域司法官网 | 法域、工具、覆盖 |
 | `foreign.scholarship` | 学术 MCP/订阅 | 先用开放源发现，再回原文或出版商页核验 | SSRN、HeinOnline、CiNii、Beck-Online | 工具、语种、版本 |
 | `translation.assist` | 会话内模型/翻译工具 | 无专用工具时按翻译协议执行，并登记术语表 | 无 | 术语表、校验报告 |
-| `export.docx` | Pandoc/官方 docx 工具 | 缺失时请用户安装或改用支持的导出路径 | pandoc.org | 工具、版本 |
+| `export.docx` | Pandoc / python-docx / 官方 docx 工具 | 缺失时请用户安装任一引擎或用支持的导出路径 | pandoc.org / python-docx | 工具、版本、样张结果 |
 | `export.pdf_render` | LibreOffice | 缺失时请用户安装 | libreoffice.org | 工具、版本 |
 | `format.profile` | 项目 `format-profile.json` | 选择默认/通用预设，或让用户自定义字体字号；生成配置文件并回显摘要 | `assets/format-profiles/` | 预设名、文件路径、确认日期 |
 | `format.journal_spec` | 用户上传的投稿须知/样文 | 能读文本则抽取要点并回显确认；图片或扫描件无文本层时，请用户粘贴要点或提供 DOCX/Markdown | 期刊官网投稿页 | 文件、URL、访问日、抽取字段 |
@@ -241,7 +241,7 @@ python3 scripts/channel_registry.py import --project <项目目录>
 | `local.notebook` | 列出一个 Notebook | 返回 source 列表 |
 | `foreign.official_text` | 目标法域一条现行条文 | 官方源逐字＋版本日 |
 | `foreign.case` | 目标法域一件判决 | 正文＋法院层级＋意见类型 |
-| `export.docx` | `pandoc --version`＋样张 | DOCX 生成，目检脚注/样式 |
+| `export.docx` | `pandoc --version`＋样张，或 `python-docx` 样张转换 | DOCX 生成，目检脚注/样式 |
 | `export.pdf_render` | 样张转 PDF | PDF 生成且逐页可读 |
 | `format.profile` | `format_profile.py validate <文件>` | 校验通过，五项摘要与用户确认一致 |
 | `format.journal_spec` | 抽取一份上传的投稿须知 | 至少提取页面、正文、标题、脚注四类要求；无法读取时明确告知 |

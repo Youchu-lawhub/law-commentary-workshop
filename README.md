@@ -16,13 +16,13 @@
 
 ## 运行要求
 
-- Python 3.9+，脚本仅使用标准库；
-- 可选：Pandoc（生成 DOCX）、LibreOffice 或 Pages/Word（逐页目检）；
+- Python 3.9+，核心脚本使用标准库；DOCX 回退可选 `python-docx`；
+- 可选：Pandoc 或 `python-docx`（生成 DOCX）、LibreOffice 或 Pages/Word（逐页目检）；
 - 法律检索、学术检索与本地知识库通过使用者自行配置的 MCP/API/本地目录接入。
 
 ## 安装
 
-将本目录放入你的 skills 目录，或直接在目录内运行脚本。无需安装 Python 依赖。
+将本目录放入你的 skills 目录，或直接在目录内运行脚本。不使用 DOCX 回退时无需安装 Python 依赖。
 
 ```bash
 python3 scripts/preflight.py   # 安装前自检：Python、外部工具、包内文件完整性
@@ -104,7 +104,7 @@ python3 scripts/foreign_sources.py judge --url https://www.gesetze-im-internet.d
 
 - 技能不提供法律意见；所有结论须由具备资格的人核验。
 - 通道登记表中标 `UNVERIFIED` 的条目尚未在本机实测；MCP 端点须在客户端完成握手。
-- 未安装 Pandoc 时不会伪装生成 DOCX（返回 `EXPORT_UNAVAILABLE`），只交付 Markdown 与版式说明。
+- DOCX 导出优先使用 Pandoc；Pandoc 缺失时自动使用 `python-docx` 回退，生成原生脚注并通过 OOXML 结构校验。两种引擎都不可用时返回 `EXPORT_UNAVAILABLE`，只交付 Markdown 与版式说明。结构校验通过不等于逐页版式已目检。
 - 期刊规则、法条版本与判例后续状态会变化，投稿前须重新核对官方来源。
 - 正式交付必须重新通过全部质量闸门，并同时具备 Markdown 与 DOCX；工作稿须显式用 `--draft`，并生成 `DRAFT-NOT-FOR-SUBMISSION.txt`。`--force` 会把旧交付目录整体改名保留，覆盖前请自行归档。
 - 交付哈希只证明打包后文件未变，**无法**证明学术创新、文献真实或同行评审水平。本技能不能保证自动调用每一个外部学术数据库，或无人工同行评议即达到顶级期刊发表水平。

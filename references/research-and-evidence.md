@@ -168,7 +168,7 @@ case_id,source_id,case_name,case_number,court,decision_date,document_type,author
 | `source_id` | 全部 | 唯一 ID（建议 N=规范、C=案例、S=学术） |
 | `type` | 全部 | 枚举：statute/regulation/norm/judicial_interpretation/legislative_material/case/official_report/foreign_law/foreign_case/article/book/commentary/thesis |
 | `title` | 全部 | 标题 |
-| `status` | 全部 | 枚举：discovered → metadata_verified → abstract_read → partial_read → fulltext_read → primary_verified（以及 excluded）。**可引用判定**：statute/regulation/norm/judicial_interpretation 类须达 primary_verified；article/book/commentary/thesis 类须达 partial_read 或 fulltext_read；case 类须达 partial_read 及以上 |
+| `status` | 全部 | 枚举：discovered → metadata_verified → abstract_read → partial_read → fulltext_read → primary_verified（以及 excluded）。**可引用判定**：statute/regulation/norm/judicial_interpretation 类须达 primary_verified；article/book/commentary/thesis 类须达 partial_read 或 fulltext_read；case/foreign_case 类须达 primary_verified。案例的摘要、数据库观点与法院发布文本只能标 partial_read 或 abstract_read，作为检索线索，不得归纳裁判理由或支撑关键结论 |
 | `checked_at` | 可引用来源 | 核验日期，YYYY-MM-DD |
 | `locator` | 可引用来源 | 定位：条号/页码/案号 |
 | `url_or_identifier` | 可引用来源 | URL 或其他标识（案号/DOI 可用） |
